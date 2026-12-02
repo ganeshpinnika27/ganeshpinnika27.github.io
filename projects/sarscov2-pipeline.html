@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SARS-CoV-2 Surveillance Pipeline | Ganesh Pinnika</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <nav class="topnav"><div class="wrap">
+    <a class="brand" href="../index.html">Ganesh Pinnika</a>
+    <a href="../index.html#research">Research</a>
+    <a href="../index.html#publications">Publications</a>
+    <a href="../index.html#experience">Experience</a>
+    <a href="../index.html#contact">Contact</a>
+  </div></nav>
+
+  <main class="wrap">
+    <p class="crumb"><a href="../index.html#research">Research</a> / Pipelines and infrastructure</p>
+    <header class="page-head">
+      <h1>SARS-CoV-2 Genomic Surveillance Pipeline</h1>
+      <p class="meta">Independent project | Nextflow DSL2, fastp, minimap2, iVar, Pangolin, Nextclade, MAFFT, IQ-TREE | CDC benchmark datasets</p>
+      <a class="btn" href="https://github.com/ganeshpinnika27/sarscov2-surveillance-nf">Code and full results on GitHub</a>
+    </header>
+
+    <section>
+      <h2>Summary</h2>
+      <p>A production-style Nextflow pipeline that turns raw sequencing reads into consensus genomes, lineage
+        assignments, QC verdicts and an outbreak phylogeny. The pipeline itself is standard surveillance
+        bioinformatics. What makes this a project rather than an exercise is that every component is scored
+        against the CDC's published benchmark datasets, which exist specifically to test surveillance pipelines,
+        so the result is a measured answer to how well it works rather than a description of what it does.</p>
+      <div class="callout"><p><b>Key results.</b> 100 of 101 consensus genomes are identical to the submitted
+        GenBank sequence, with one disagreeing base across 2,993,115 compared sites. Lineage assignment is
+        correct for 47 of 54 samples, and no variant of concern was misassigned. The Boston outbreak's three
+        known introductions separate cleanly on SNP distance. Threshold-based QC catches only half the samples
+        designed to fail, which is reported as the weakest component rather than omitted.</p></div>
+    </section>
+
+    <section>
+      <h2>Data</h2>
+      <p>The <a href="https://github.com/CDCgov/datasets-sars-cov-2">CDC benchmark datasets</a> each target a
+        different part of a pipeline, which is what makes a component-by-component evaluation possible.</p>
+      <div class="tablewrap"><table>
+        <tr><th>Dataset</th><th>Samples</th><th>What it tests</th><th>Truth</th></tr>
+        <tr><td>VOI/VOC lineages</td><td>16</td><td>Lineage calling for variants of concern</td><td>Expert Pango lineage</td></tr>
+        <tr><td>Non-VOI/VOC lineages</td><td>38</td><td>Lineage calling, and consensus accuracy</td><td>Lineage plus GenBank genome</td></tr>
+        <tr><td>Boston outbreak</td><td>63</td><td>Whether transmission structure is recovered</td><td>Three documented introductions</td></tr>
+        <tr><td>Failed QC</td><td>24</td><td>Whether bad samples are caught</td><td>Documented failure mode per sample</td></tr>
+      </table></div>
+      <p class="muted">141 Illumina runs, 8.9 GB, fetched from the ENA mirror and verified against published
+        MD5 sums. Full run over all 141 samples takes about 25 minutes on a 10-core laptop.</p>
+    </section>
+
+    <section>
+      <h2>The pipeline</h2>
+      <ul>
+        <li><b>Per sample:</b> fastp trimming, minimap2 alignment to Wuhan-1, iVar primer trimming, variant
+          calling, consensus calling and QC.</li>
+        <li><b>Per batch:</b> Pangolin and Nextclade lineage and clade assignment, MAFFT alignment, pairwise SNP
+          distances, an IQ-TREE maximum likelihood tree for the outbreak samples, and a MultiQC report.</li>
+        <li><b>Mixed library types in one batch.</b> Each sample carries its own primer scheme and library type,
+          so amplicon and metagenomic runs are handled correctly together, which is what a real laboratory
+          receives. A sample whose scheme has no published primer file still produces a consensus and is
+          flagged as untrimmed rather than silently dropped.</li>
+        <li><b>Engineering:</b> one module per tool, profiles for laptop, conda, Docker and SLURM, resume
+          support, captured software versions, and GitHub Actions running a synthetic smoke test on every push.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Results</h2>
+
+      <h3>1. Consensus genomes are essentially exact</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Measure</th><th>Value</th></tr>
+        <tr><td>Genomes with a GenBank sequence to compare</td><td>101</td></tr>
+        <tr><td><b>Identical to GenBank</b></td><td><b>100 of 101 (99.0%)</b></td></tr>
+        <tr><td>Sites compared</td><td>2,993,115</td></tr>
+        <tr><td><b>Total mismatching bases</b></td><td><b>1</b></td></tr>
+        <tr><td>Overall identity</td><td><b>99.99997%</b></td></tr>
+      </table></div>
+      <figure class="narrow"><img src="../assets/sc2/fig2_consensus_accuracy.png" alt="Consensus accuracy against GenBank" loading="lazy">
+        <figcaption>Differences between called and submitted genomes.</figcaption></figure>
+
+      <h3>2. Lineage assignment, and the shape of its failures</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Outcome</th><th>Samples</th><th>Meaning</th></tr>
+        <tr><td>Exact match</td><td>47</td><td>Same lineage as the 2021 expert label</td></tr>
+        <tr><td>Ancestor</td><td>6</td><td>A parent lineage: correct but less precise</td></tr>
+        <tr><td>Mismatch</td><td>1</td><td>A different branch</td></tr>
+      </table></div>
+      <p><b>No variant of concern was misassigned.</b> Of the 16 VOI/VOC samples, 14 were exact and 2 were
+        under-called as B.1 rather than B.1.525, and QC had already flagged both at 71% and 77% genome
+        completeness. For surveillance that is the right failure mode: under-call and flag, rather than
+        confidently name the wrong variant. The other 5 errors are under-calls in samples that passed QC at 94
+        to 99.6% completeness, so completeness does not predict whether a call will be precise.</p>
+      <figure class="narrow"><img src="../assets/sc2/fig1_lineage_accuracy.png" alt="Lineage call accuracy" loading="lazy">
+        <figcaption>Pango calls against the 2021 truth labels.</figcaption></figure>
+
+      <h3>3. The outbreak separates on sequence alone</h3>
+      <div class="tablewrap"><table>
+        <tr><th></th><th>Pairs</th><th>Median SNPs</th><th>Mean SNPs</th></tr>
+        <tr><td>Same introduction</td><td>1,602</td><td><b>0</b></td><td>0.55</td></tr>
+        <tr><td>Different introductions</td><td>351</td><td><b>7</b></td><td>6.53</td></tr>
+      </table></div>
+      <p>Mann-Whitney p = 5e-222. Genomes from one introduction are usually identical; genomes from different
+        introductions differ by about seven bases.</p>
+      <figure><img src="../assets/sc2/fig4_outbreak_snps.png" alt="SNP distances within and between introductions" loading="lazy">
+        <figcaption>Pairwise SNP distance by whether two samples share an introduction.</figcaption></figure>
+
+      <h3>4. QC is the weakest component, and that is worth saying</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Measure</th><th>Value</th></tr>
+        <tr><td>Bad samples caught</td><td><b>12 of 24 (50.0% sensitivity)</b></td></tr>
+        <tr><td>Good samples passed</td><td><b>48 of 54 (88.9% specificity)</b></td></tr>
+      </table></div>
+      <p>Thresholds on completeness, depth and mapping rate catch samples that failed by being empty or shallow.
+        They do not catch failures that still produce a complete-looking genome, such as a frameshift that would
+        fail VADR or a contaminated negative control that assembles fine. Catching those needs the structural
+        checks Nextclade provides, which the pipeline runs and reports but does not currently gate on.</p>
+      <figure><img src="../assets/sc2/fig3_qc_detection.png" alt="QC separation of good and bad samples" loading="lazy">
+        <figcaption>Completeness against depth, by whether the sample was expected to pass.</figcaption></figure>
+    </section>
+
+    <section>
+      <h2>Engineering problems found and fixed</h2>
+      <ul>
+        <li><b>Uncapped pileup depth was the single biggest cost.</b> It is the iVar documentation default, but
+          deep amplicon samples reach thousands of reads per position and mpileup emits a read-base string that
+          long for every position. Tasks took 1 to 15 minutes each; capping at 2,000, still far above any depth
+          a call depends on, reduced that to seconds.</li>
+        <li><b>Metagenomic BAMs carry millions of unmapped reads.</b> Without restricting the pileup to the
+          reference region, every one of them is streamed.</li>
+        <li><b>MAFFT needs <code>--add</code>, not <code>--addfragments</code>, for full-length genomes.</b>
+          The fragment mode runs a placement search meant for short reads and had not finished on 63 genomes
+          after 20 minutes.</li>
+        <li><b>Oversized resource requests slow a pipeline down.</b> Requesting human-genome-scale cpus and
+          memory for a 30 kb virus does not make a task faster, it just stops other samples running alongside it.</li>
+        <li><b>Low mapping rate is not a failure for every library type</b>, since metagenomic runs are mostly
+          host RNA by design.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Takeaways</h2>
+      <ul>
+        <li>Consensus calling and outbreak reconstruction are solved problems when the data are good; the
+          interesting engineering is throughput and the interesting science is QC.</li>
+        <li>A pipeline should fail loudly on a bad sample. Here it under-calls and flags, which is the safe
+          direction, but it misses half the designed failures.</li>
+        <li>Benchmarking against a purpose-built truth set turns "the pipeline runs" into a number per
+          component, including the uncomfortable ones.</li>
+      </ul>
+      <p class="muted">Limitations: Illumina only; 19 failed-QC samples use a primer scheme with no published
+        file and are therefore untrimmed; QC thresholds come from published practice and were deliberately not
+        tuned against the benchmark.</p>
+    </section>
+  </main>
+
+  <footer class="wrap"><p><a href="../index.html">Back to home</a></p></footer>
+</body>
+</html>

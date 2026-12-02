@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Image Classifiers Actually Learn | Ganesh Pinnika</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <nav class="topnav"><div class="wrap">
+    <a class="brand" href="../index.html">Ganesh Pinnika</a>
+    <a href="../index.html#research">Research</a>
+    <a href="../index.html#publications">Publications</a>
+    <a href="../index.html#experience">Experience</a>
+    <a href="../index.html#contact">Contact</a>
+  </div></nav>
+
+  <main class="wrap">
+    <p class="crumb"><a href="../index.html#research">Research</a> / Cancer genomics</p>
+    <header class="page-head">
+      <h1>What Image Classifiers Actually Learn</h1>
+      <p class="meta">Independent project | PyTorch, ResNet18, Grad-CAM, Apple Metal | PatchCamelyon, PlantVillage</p>
+      <a class="btn" href="https://github.com/ganeshpinnika27/imaging-shortcut-learning">Code and full results on GitHub</a>
+    </header>
+
+    <section>
+      <h2>Summary</h2>
+      <p>Two deep learning experiments, one on cancer histopathology and one on plant disease photographs, both
+        asking the same question: when an image model reports high accuracy, has it learned the biology or found
+        a shortcut that will not transfer? Each experiment reproduces a standard published result, then measures
+        how much of it survives a more honest evaluation.</p>
+      <div class="callout"><p><b>Key results.</b> On lymph node histopathology, a random patch split claims 96.1%
+        accuracy and delivers 82.6% on slides it has not seen, an overstatement of 13 points. On plant disease,
+        a model shown only the four corners of each photograph, with every leaf pixel painted out, still
+        classifies 38 crop and disease categories correctly 91.7% of the time against 2.6% chance.</p></div>
+    </section>
+
+    <section>
+      <h2>Data</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Source</th><th>Content</th><th>Use</th></tr>
+        <tr><td>PatchCamelyon</td><td>327,680 lymph node patches at 96x96 px, labelled for metastasis, each recording its source whole slide image</td><td>Slide leakage experiment</td></tr>
+        <tr><td>PlantVillage</td><td>54,305 leaf photographs across 38 crop and disease classes</td><td>Background shortcut experiment</td></tr>
+      </table></div>
+      <p class="muted">Both are openly licensed. Nothing identifiable and nothing controlled-access is used.
+        Training runs on Apple Metal, CUDA or CPU, selected automatically.</p>
+    </section>
+
+    <section>
+      <h2>Experiment 1: random patch splits overstate accuracy by 13 points</h2>
+      <p>Patches cut from one whole slide image share a patient, a scanner, a staining batch and often
+        overlapping tissue. A random split therefore puts near-identical patches on both sides, so the model can
+        recognise the slide rather than the cancer. This is the image equivalent of pseudoreplication.</p>
+      <p>120,000 training patches from all 216 slides were split two ways, differing only in whether whole
+        slides are kept together. Both models were then scored on the official test set: 32,768 patches from 129
+        slides that neither had seen.</p>
+      <div class="tablewrap"><table>
+        <tr><th>Split</th><th>Slides in both sides</th><th>Own held-out AUROC</th><th>Unseen slides AUROC</th><th>Own accuracy</th><th>Unseen accuracy</th><th>Overstatement</th></tr>
+        <tr><td>Random patch</td><td><b>216 of 216</b></td><td>0.9918</td><td>0.9282</td><td>0.9608</td><td>0.8260</td><td><b>13.5 points</b></td></tr>
+        <tr><td>Slide held out</td><td><b>0</b></td><td>0.9355</td><td>0.9219</td><td>0.8287</td><td>0.7882</td><td>4.1 points</td></tr>
+      </table></div>
+      <p>Both models end up in the same place on unseen slides, with overlapping bootstrap intervals. Holding
+        slides out does not produce a better model. It produces a believable number.</p>
+      <figure><img src="../assets/img/fig1_pcam_optimism.png" alt="What each split claims versus delivers" loading="lazy">
+        <figcaption>Each split's own estimate against its performance on slides it never saw.</figcaption></figure>
+    </section>
+
+    <section>
+      <h2>Experiment 2: plant disease is 92% predictable from the backdrop</h2>
+      <p>PlantVillage leaves were photographed against a plain backdrop, class by class. If the backdrop differs
+        systematically between classes, the class is partly readable without the leaf. The test is direct: train
+        the same architecture on nothing but the image corners.</p>
+      <div class="tablewrap"><table>
+        <tr><th>Model input</th><th>Test accuracy</th><th>Relative to chance</th></tr>
+        <tr><td>Whole leaf image</td><td><b>99.44%</b></td><td>37.8x</td></tr>
+        <tr><td>Four corner crops (8.8% leaf pixels on average)</td><td><b>92.40%</b></td><td>35.1x</td></tr>
+        <tr><td>The same corners with <b>every leaf pixel painted out</b></td><td><b>91.70%</b></td><td>34.8x</td></tr>
+        <tr><td>Chance</td><td>2.63%</td><td>1x</td></tr>
+      </table></div>
+      <p>The whole-image model reproduces the roughly 99% accuracy this dataset is known for. Removing every
+        leaf pixel from the corner crops costs only 0.7 points, so whatever the backdrop model uses, it is not
+        leaf tissue.</p>
+      <figure><img src="../assets/img/fig3_plant_background.png" alt="Accuracy from whole image versus background only" loading="lazy">
+        <figcaption>38-class accuracy by what the model was allowed to see.</figcaption></figure>
+    </section>
+
+    <section>
+      <h2>Two results that did not go the expected way</h2>
+      <p>Both are reported because leaving them out would have made the story cleaner and wrong.</p>
+
+      <h3>The whole-image model does look at the leaf</h3>
+      <p>Grad-CAM over 400 test images shows attention concentrated on the leaf more than a uniform baseline
+        would predict: 38.6% of attention falls off the leaf, against 54.4% expected if attention were spread
+        evenly. So the model is not simply a backdrop detector. The honest conclusion is narrower than "the
+        model ignores the leaf": the dataset makes a shortcut available that reaches 92%, a model trained only
+        on it exploits that completely, and the whole-image model uses the leaf as well, with a fifth of images
+        decided mostly from outside it.</p>
+      <figure><img src="../assets/img/fig4_plant_gradcam.png" alt="Grad-CAM attention maps" loading="lazy">
+        <figcaption>Where the whole-image model finds evidence for its prediction.</figcaption></figure>
+
+      <h3>Near-duplicate leakage is small, not large</h3>
+      <p>An initial check suggested a quarter of the test set had a near-duplicate in training. Sweeping the
+        matching threshold showed why that figure does not survive scrutiny.</p>
+      <div class="tablewrap"><table>
+        <tr><th>Hamming threshold</th><th>Test leakage</th><th>Largest group</th><th>Classes the largest group spans</th></tr>
+        <tr><td>0 (identical hash)</td><td><b>4.1%</b></td><td>14 images</td><td>5</td></tr>
+        <tr><td>2</td><td>11.6%</td><td>943</td><td>30</td></tr>
+        <tr><td>4</td><td>25.8%</td><td>9,135</td><td><b>38 of 38</b></td></tr>
+      </table></div>
+      <p>Genuine duplicates of one photograph belong to one class, so a group spanning all 38 classes is
+        transitive chaining of coarse hashes rather than a finding. The defensible figure is about 4%. Reporting
+        25% would have been the more impressive claim and it would have been wrong.</p>
+    </section>
+
+    <section>
+      <h2>Takeaways</h2>
+      <ul>
+        <li>In histopathology the unit of independence is the slide or the patient, not the patch. Splitting on
+          patches measures memorisation as well as diagnosis.</li>
+        <li>A headline accuracy on a curated image dataset can be mostly dataset structure. The way to find out
+          is to remove the biology and see what is left.</li>
+        <li>Checking your own striking result is part of the work. One of the two shortcut claims here did not
+          hold up, and saying so is more useful than a tidier write-up.</li>
+      </ul>
+      <p class="muted">Limitations: a ResNet18 trained for a few epochs is not state of the art for either task,
+        and the experiments compare evaluation protocols rather than architectures. The leaf mask is a colour
+        heuristic used only to describe the crops and interpret the attention measure. Grad-CAM shows where
+        evidence was found, not a causal mechanism.</p>
+    </section>
+  </main>
+
+  <footer class="wrap"><p><a href="../index.html">Back to home</a></p></footer>
+</body>
+</html>

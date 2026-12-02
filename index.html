@@ -40,6 +40,8 @@
         <div class="stat"><b>270</b><span>cancer drugs modeled across 713 cell lines</span></div>
         <div class="stat"><b>16,291</b><span>single immune cells analyzed from 48 tumor biopsies</span></div>
         <div class="stat"><b>438</b><span>immunotherapy patients across 2 cohorts, with external validation</span></div>
+        <div class="stat"><b>141</b><span>viral genomes through a Nextflow pipeline, benchmarked against CDC truth sets</span></div>
+        <div class="stat"><b>175K</b><span>pathology and leaf images used to measure what image models really learn</span></div>
       </div>
     </div>
   </header>
@@ -69,6 +71,26 @@
           <p>Analyzed 16,291 tumor immune cells with patient-level statistics: TCF7+ CD8 T cells mark responders
             before treatment (p = 0.003), and the states were tested in bulk bladder cancer cohorts.</p>
           <a class="more" href="projects/single-cell.html">Read the project &rarr;</a>
+        </article>
+        <article class="card">
+          <span><span class="tag">Deep learning</span><span class="tag">Digital pathology</span></span>
+          <h3>What Image Classifiers Actually Learn</h3>
+          <p>Trained CNNs on lymph node histopathology and plant disease photographs, then measured the gap
+            between reported and real accuracy: random patch splits overstate performance by 13 points, and
+            38-class plant disease is 92% predictable from the photo backdrop alone.</p>
+          <a class="more" href="projects/imaging-shortcuts.html">Read the project &rarr;</a>
+        </article>
+      </div>
+
+      <h3>Pipelines and infrastructure</h3>
+      <div class="grid">
+        <article class="card">
+          <span><span class="tag">Nextflow</span><span class="tag">Pathogen genomics</span></span>
+          <h3>SARS-CoV-2 Surveillance Pipeline</h3>
+          <p>A production-style Nextflow pipeline for viral consensus genomes, lineage assignment and QC,
+            benchmarked end to end against the CDC truth datasets: 100 of 101 consensus genomes identical to
+            GenBank, and the Boston outbreak structure recovered from sequence alone.</p>
+          <a class="more" href="projects/sarscov2-pipeline.html">Read the project &rarr;</a>
         </article>
       </div>
 
@@ -193,7 +215,7 @@
       <div class="tablewrap"><table>
         <tr><th>Genomics</th><td>RNA-seq, WGS/WES, scRNA-seq, variant calling, structural variants, GWAS/TWAS, eQTL, selection mapping, comparative genomics</td></tr>
         <tr><th>Statistics and ML</th><td>Survival analysis (Kaplan-Meier, Cox), logistic and penalized regression, XGBoost, SHAP, cross-validation, bootstrap, external validation</td></tr>
-        <tr><th>Tools</th><td>BWA-MEM2, SAMtools, bcftools, GATK, DeepVariant, SnpEff, DELLY, PLINK, GAPIT, STAR, Salmon, scanpy, Harmony</td></tr>
+        <tr><th>Tools</th><td>BWA-MEM2, SAMtools, bcftools, GATK, DeepVariant, SnpEff, DELLY, PLINK, GAPIT, STAR, Salmon, scanpy, Harmony, PyTorch, Nextflow</td></tr>
         <tr><th>Engineering</th><td>Python, R, Bash, SQL, Nextflow, Snakemake, Docker, Singularity, SLURM, AWS, Git</td></tr>
         <tr><th>Data</th><td>GDSC, DepMap, PRISM, GEO, TCGA, JGI Phytozome</td></tr>
       </table></div>
