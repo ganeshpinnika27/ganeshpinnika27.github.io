@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Single-Cell T-Cell States | Ganesh Pinnika</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <nav class="topnav"><div class="wrap">
+    <a class="brand" href="../index.html">Ganesh Pinnika</a>
+    <a href="../index.html#research">Research</a>
+    <a href="../index.html#publications">Publications</a>
+    <a href="../index.html#experience">Experience</a>
+    <a href="../index.html#contact">Contact</a>
+  </div></nav>
+
+  <main class="wrap">
+    <p class="crumb"><a href="../index.html#research">Research</a> / Cancer genomics</p>
+    <header class="page-head">
+      <h1>Single-Cell T-Cell States and Checkpoint Immunotherapy Response</h1>
+      <p class="meta">Independent project | Python, scanpy, Harmony, Leiden, statsmodels, lifelines | GEO GSE120575, IMvigor210, GSE176307</p>
+      <a class="btn" href="https://github.com/ganeshpinnika27/single-cell-immunotherapy">Code and full results on GitHub</a>
+    </header>
+
+    <section>
+      <h2>Summary</h2>
+      <p>Checkpoint immunotherapy works for only some patients. Sade-Feldman and colleagues (Cell 2018)
+        profiled 16,291 immune cells from 48 melanoma biopsies and linked a TCF7+ memory-like CD8 T-cell state to
+        response. This project rebuilds the single-cell analysis, tests the key finding at the patient level
+        rather than the cell level, and asks whether the T-cell states learned from single cells predict
+        outcomes in bulk RNA-seq from immunotherapy-treated bladder cancer.</p>
+      <div class="callout"><p><b>Key results.</b> Before treatment, 51% of CD8 T cells were TCF7+ in
+        responders versus 19% in non-responders (p = 0.003). Treating cells as replicates called 2,710 genes
+        significant; with patients as replicates, none passed. In bulk tumors, the exhausted program marked
+        longer survival rather than the memory-like one.</p></div>
+    </section>
+
+    <section>
+      <h2>Data</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Source</th><th>Content</th><th>Use</th></tr>
+        <tr><td>GEO GSE120575</td><td>16,291 CD45+ cells, 48 samples, 32 patients; Smart-seq2; response, baseline or on treatment, therapy</td><td>Single-cell analysis</td></tr>
+        <tr><td>IMvigor210</td><td>Bulk RNA-seq, 298 patients evaluable for response</td><td>Signature transfer</td></tr>
+        <tr><td>GSE176307</td><td>Bulk RNA-seq, 89 patients evaluable for response</td><td>Signature transfer</td></tr>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>Approach</h2>
+      <ul>
+        <li><b>Clustering:</b> highly variable genes excluding TCR/BCR variable genes, ribosomal, mitochondrial
+          and small RNA genes; PCA; Harmony correction by tumor sample; Leiden clustering; UMAP.</li>
+        <li><b>Annotation:</b> per-cell marker scores against a matched background gene set, compared across
+          clusters so weakly expressed markers such as CD4 still identify their cells.</li>
+        <li><b>CD8 T cells:</b> selected cell by cell (CD3 and CD8 expressed, CD4 not); scored for memory-like
+          and exhausted programs; re-clustered.</li>
+        <li><b>Statistics:</b> response compared per sample, baseline and on-treatment separately; pseudobulk
+          versus cell-level differential expression.</li>
+        <li><b>Bulk transfer:</b> state signatures defined without response labels, scored unchanged in two
+          bladder cancer cohorts; AUROC, TMB-adjusted logistic and Cox models.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Results</h2>
+      <h3>1. Immune cell types</h3>
+      <p>21 clusters across 9 cell types: CD8 T 8,071 cells, CD4 T 2,214, Treg 823, cycling T 833, NK 696, B
+        1,189, plasma 654, myeloid 1,491, pDC 320. Without excluding TCR/BCR variable genes, several T-cell
+        clusters were defined by clonotype genes (TRBV, TRAV) rather than cell state.</p>
+      <figure class="narrow"><img src="../assets/sc/fig1a_umap_cell_type.png" alt="UMAP of immune cell types" loading="lazy">
+        <figcaption>Immune cell types after Harmony batch correction.</figcaption></figure>
+
+      <h3>2. TCF7+ CD8 T cells mark responders before treatment</h3>
+      <div class="tablewrap"><table>
+        <tr><th>% of CD8 T cells that are TCF7+</th><th>Responders</th><th>Non-responders</th><th>Mann-Whitney p</th></tr>
+        <tr><td>Baseline</td><td>50.7% (n = 9)</td><td>18.9% (n = 10)</td><td><b>0.003</b></td></tr>
+        <tr><td>On treatment</td><td>32.6% (n = 8)</td><td>29.4% (n = 20)</td><td>0.82</td></tr>
+      </table></div>
+      <figure><img src="../assets/sc/fig4_tcf7_by_response.png" alt="TCF7+ CD8 T cells by response" loading="lazy">
+        <figcaption>Each point is one tumor sample. The original finding reproduces at the patient level for baseline biopsies.</figcaption></figure>
+      <figure><img src="../assets/sc/fig3_cd8_umap.png" alt="CD8 T-cell states" loading="lazy">
+        <figcaption>CD8 T cells: memory-like (high TCF7) and exhausted (high HAVCR2) states.</figcaption></figure>
+
+      <h3>3. Cells are not independent replicates</h3>
+      <div class="two">
+        <div>
+          <p>Comparing responder and non-responder CD8 T cells at baseline (19 samples, 2,545 cells, 6,528
+            genes): a cell-level test called 2,710 genes significant at FDR &lt; 5%; a pseudobulk test with
+            samples as replicates found none. Per-cell tests count differences between a few patients
+            thousands of times.</p>
+        </div>
+        <figure class="narrow"><img src="../assets/sc/fig5_de_pseudobulk_vs_cell.png" alt="DE genes cell-level vs pseudobulk" loading="lazy">
+          <figcaption>Genes at FDR &lt; 5%.</figcaption></figure>
+      </div>
+
+      <h3>4. Single-cell states in bulk bladder cancer</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Score</th><th>IMvigor210 AUROC</th><th>GSE176307 AUROC</th><th>OS HR per SD, TMB-adjusted</th></tr>
+        <tr><td>Memory-like CD8</td><td>0.46</td><td>0.41</td><td>0.87 (p = 0.06) / 0.75 (p = 0.04)</td></tr>
+        <tr><td>Exhausted CD8</td><td>0.55</td><td>0.59</td><td><b>0.80 (p = 0.002) / 0.70 (p = 0.007)</b></td></tr>
+        <tr><td>CD8 T-effector (reference)</td><td>0.61</td><td>0.64</td><td>0.79 (p = 0.001) / 0.72 (p = 0.025)</td></tr>
+      </table></div>
+      <p>The memory-like signature did not predict response in either bladder cancer cohort. The exhausted
+        program instead marked longer survival in both: in bulk tissue its genes mostly measure how many
+        activated T cells a tumor contains, not the state of each cell.</p>
+      <figure><img src="../assets/sc/fig6_bulk_transfer.png" alt="Bulk transfer of single-cell signatures" loading="lazy">
+        <figcaption>Response AUROC of each signature in the two bulk cohorts.</figcaption></figure>
+    </section>
+
+    <section>
+      <h2>Takeaways</h2>
+      <ul>
+        <li>Single-cell response comparisons need the patient as the unit of replication.</li>
+        <li>Removing clonotype genes is necessary for clustering T cells by state.</li>
+        <li>A finding about cell-state proportions does not transfer to bulk RNA-seq as a simple signature.</li>
+      </ul>
+      <p class="muted">Limitations: 19 baseline samples for the main test; the bulk comparison crosses cancer type,
+        drug and assay.</p>
+    </section>
+  </main>
+
+  <footer class="wrap"><p><a href="../index.html">Back to home</a></p></footer>
+</body>
+</html>
